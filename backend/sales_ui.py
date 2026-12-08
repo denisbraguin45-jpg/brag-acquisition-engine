@@ -998,6 +998,15 @@ def render_sales_module_html() -> str:
         </div>
       </button>
 
+      <button type="button" id="tabBtnInstagram" class="partner-tab" onclick="setVendorView('instagram')" style="border-color:rgba(225,48,108,0.4);">
+        <span class="partner-tab-kicker" style="color:#f43f5e;">OUTREACH VIA DIRECT</span>
+        <span class="partner-tab-title">📸 Fila Instagram (<span id="igTabCount">0</span>)</span>
+        <div class="partner-tab-meta">
+          <span id="igMetaCalls">Sem WhatsApp · Abordar no IG</span>
+          <span style="color:#f43f5e;">Direct + Demo</span>
+        </div>
+      </button>
+
       <button type="button" id="tabBtnGeneral" class="partner-tab" onclick="setVendorView('general')">
         <span class="partner-tab-kicker">PAINEL GERAL DO ADMINISTRADOR</span>
         <span class="partner-tab-title">Visão Consolidada (458 Demos)</span>
@@ -2198,6 +2207,8 @@ def render_sales_module_html() -> str:
       document.getElementById("tabBtnBruce").className = "partner-tab" + (view === "bruce" ? " active-bruce" : "");
       document.getElementById("tabBtnGabriel").className = "partner-tab" + (view === "gabriel" ? " active-gabriel" : "");
       document.getElementById("tabBtnGeneral").className = "partner-tab" + (view === "general" ? " active-general" : "");
+      const igTabBtn = document.getElementById("tabBtnInstagram");
+      if (igTabBtn) igTabBtn.className = "partner-tab" + (view === "instagram" ? " active-bruce" : "");
       renderStats();
       updateOutcomePillsCount();
       applyFilters();
@@ -2332,7 +2343,11 @@ def render_sales_module_html() -> str:
     }}
 
     function updateSegmentCounts() {{
-      const activeList = currentVendorView === "general" 
+      const igOnlyTotal = allLeads.filter(d => !d.whatsapp_e164 || d.phone === "Via Instagram Direct" || d.outreach_channel === "Instagram Direct").length;
+      const igCountEl = document.getElementById("igTabCount");
+      if (igCountEl) igCountEl.textContent = igOnlyTotal;
+
+      const activeList = currentVendorView === "general" || currentVendorView === "instagram" 
         ? allLeads 
         : allLeads.filter(x => x.assigned_vendor === currentVendorView);
 
@@ -2459,7 +2474,12 @@ def render_sales_module_html() -> str:
       updateSegmentCounts();
 
       let filtered = allLeads.filter(d => {{
-        if (currentVendorView !== "general" && d.assigned_vendor !== currentVendorView) return false;
+        const isIgOnly = !d.whatsapp_e164 || d.phone === "Via Instagram Direct" || d.outreach_channel === "Instagram Direct";
+        if (currentVendorView === "instagram") {{
+          if (!isIgOnly) return false;
+        }} else if (currentVendorView !== "general" && d.assigned_vendor !== currentVendorView) {{
+          return false;
+        }}
         if (prio !== "all" && d.priority !== prio) return false;
         if (classif !== "all" && d.classification !== classif) return false;
         if (stage !== "all" && d.stage !== stage) return false;
@@ -2585,7 +2605,7 @@ def render_sales_module_html() -> str:
             </div>
 
             <div class="lmc-phone">
-              📞 ${{escapeHtml(d.phone || "Sem telefone")}}
+              📞 ${{(!d.whatsapp_e164 || d.phone === "Via Instagram Direct" || d.outreach_channel === "Instagram Direct") ? '<span style="background:rgba(225,48,108,0.2);border:1px solid #e1306c;color:#f43f5e;padding:2px 6px;border-radius:3px;font-size:0.72rem;font-weight:800;">📸 INSTAGRAM</span>' : escapeHtml(d.phone || "Sem telefone")}}
             </div>
 
             <!-- PRIMARY TOUCH ACTIONS (LIGAR CELULAR / LIGAR WHATSAPP) -->
