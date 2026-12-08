@@ -59,16 +59,19 @@ def run_daily_200_pipeline():
     rows = cur.fetchall()
 
     selected = []
-    seen = set()
+    seen_ig = set()
+    seen_name = set()
+    seen_phone = set()
+    seen_slug = set()
 
     for r in rows:
         if len(selected) >= 200:
             break
         d = dict(r)
         u_clean = (d.get("username") or "").lower().strip().replace("@", "")
-        if not u_clean or u_clean in seen:
+        n_clean = re.sub(r"\s+", " ", (d.get("name") or "").lower().strip())
+        if not u_clean or not n_clean or u_clean in seen_ig or n_clean in seen_name:
             continue
-        seen.add(u_clean)
 
         # Extract phone/whatsapp if available
         raw_phone = d.get("public_phone") or ""
@@ -84,6 +87,18 @@ def run_daily_200_pipeline():
         digits = re.sub(r"\D", "", raw_phone)
         if len(digits) in (10, 11) and not digits.startswith("55"):
             digits = "55" + digits
+        if digits and digits in seen_phone:
+            continue
+
+        slug_candidate = f"showroom-{u_clean.replace('_', '-').replace('.', '-')}"
+        if slug_candidate in seen_slug:
+            continue
+
+        seen_ig.add(u_clean)
+        seen_name.add(n_clean)
+        if digits:
+            seen_phone.add(digits)
+        seen_slug.add(slug_candidate)
         d["phone_clean"] = digits
 
         # Determine primary outreach channel
